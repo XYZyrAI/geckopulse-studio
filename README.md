@@ -12,6 +12,10 @@ GeckoPulse Studio turns raw CoinGecko market/onchain data and Solana Mainnet RPC
 
 ![Token Deep-Dive & Brief Studio](./assets/brief-studio.png)
 
+![Solana Narrative Rotation Index](./assets/narrative-rotation.png)
+
+![Embeddable Hourly OHLCV SVG Widget](./assets/embed-chart.png)
+
 ## How CoinGecko API Is Used
 
 All CoinGecko requests run strictly server-side through `src/proxy/coingeckoClient.js` with TTL caching (zero API keys ever reach browser clients):
