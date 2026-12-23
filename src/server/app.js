@@ -18,6 +18,7 @@ import {
   buildBriefMemoPayload,
   isValidSolanaAddress,
 } from "../solana/rpcClient.js";
+import { createReferralReadinessChecker, loadReferralSettings } from "../solana/referralConfig.js";
 import { renderEmbedChartHtml, renderStudioHtml } from "../web/studioUi.js";
 
 function sendJson(res, statusCode, payload) {
@@ -39,6 +40,7 @@ function sendHtml(res, statusCode, html) {
 export function createAppHandler({
   coingecko = new CoinGeckoClient(),
   solanaRpc = new SolanaRpcClient(),
+  referralChecker = createReferralReadinessChecker({ settings: loadReferralSettings(process.env) }),
 } = {}) {
   return async function handleRequest(req, res) {
     const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
@@ -55,6 +57,10 @@ export function createAppHandler({
           coingeckoMode: coingecko.mode,
           attribution: COINGECKO_ATTRIBUTION,
         });
+      }
+
+      if (req.method === "GET" && pathname === "/api/referral-config") {
+        return sendJson(res, 200, await referralChecker.getStatus());
       }
 
       if (req.method === "GET" && pathname === "/api/pulse") {

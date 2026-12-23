@@ -1,6 +1,7 @@
 /**
  * GeckoPulse Studio UI & Standalone Embeddable Chart Renderer.
  * Contains zero API keys; all CoinGecko & Solana RPC calls happen server-side.
+ * Includes integrated Jupiter Plugin Quick-Swap with live on-chain verified referral fees.
  */
 
 import { COINGECKO_ATTRIBUTION } from "../proxy/coingeckoClient.js";
@@ -16,8 +17,9 @@ export function renderAttributionHtml(extraClass = "") {
 }
 
 export function renderEmbedChartHtml({ title, svgChart, mintAddress }) {
+  const safeMint = encodeURIComponent(mintAddress);
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,6 +30,7 @@ export function renderEmbedChartHtml({ title, svgChart, mintAddress }) {
     .embed-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: #94a3b8; flex-wrap: wrap; gap: 8px; }
     a { color: #4ade80; text-decoration: none; }
     a:hover { text-decoration: underline; }
+    .trade-cta { font-weight: 700; color: #38bdf8; }
     svg { width: 100%; height: auto; display: block; }
   </style>
 </head>
@@ -36,6 +39,7 @@ export function renderEmbedChartHtml({ title, svgChart, mintAddress }) {
     ${svgChart}
     <div class="embed-foot">
       <span>Mint: <code>${mintAddress}</code></span>
+      <a class="trade-cta" href="/?tab=brief&amp;mint=${safeMint}&amp;swap=1" target="_blank" rel="noopener noreferrer">Trade on GeckoPulse -&gt;</a>
       ${renderAttributionHtml()}
     </div>
   </div>
@@ -45,25 +49,48 @@ export function renderEmbedChartHtml({ title, svgChart, mintAddress }) {
 
 export function renderStudioHtml() {
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GeckoPulse Studio — Solana Intelligence &amp; Media Generator</title>
+  <script src="https://plugin.jup.ag/plugin-v1.js" data-preload defer></script>
   <style>
     :root {
       --bg: #070b14;
+      --header-bg: #0a101d;
       --card: #0e1627;
+      --surface: #070b14;
       --border: #1e2d4a;
       --text: #e2e8f0;
+      --pre-text: #cbd5e1;
       --muted: #94a3b8;
       --accent: #4ade80;
+      --accent-ink: #052e16;
       --blue: #38bdf8;
+      --blue-ink: #082f49;
       --warn: #f59e0b;
+      --sec-bg: #1e293b;
+    }
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --header-bg: #ffffff;
+      --card: #ffffff;
+      --surface: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --pre-text: #1e293b;
+      --muted: #475569;
+      --accent: #059669;
+      --accent-ink: #ffffff;
+      --blue: #0284c7;
+      --blue-ink: #ffffff;
+      --warn: #b45309;
+      --sec-bg: #e2e8f0;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }
-    header { border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #0a101d; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; transition: background 0.15s ease, color 0.15s ease; }
+    header { border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: var(--header-bg); }
     .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
     .brand span { color: var(--accent); }
     .cg-attribution { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -71,7 +98,7 @@ export function renderStudioHtml() {
     main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 48px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
     .tab-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; cursor: pointer; font-weight: 600; }
-    .tab-btn.active { color: #052e16; background: var(--accent); border-color: var(--accent); }
+    .tab-btn.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
     .panel { display: none; }
     .panel.active { display: block; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
@@ -84,10 +111,15 @@ export function renderStudioHtml() {
     .badge-mid { background: #451a03; color: #fcd34d; }
     .badge-bad { background: #450a0a; color: #fca5a5; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input[type="text"] { flex: 1; min-width: 280px; background: #070b14; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 13px; }
-    button.primary { background: var(--blue); color: #082f49; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
-    pre, textarea { width: 100%; background: #070b14; color: #cbd5e1; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; overflow-x: auto; }
+    input[type="text"] { flex: 1; min-width: 280px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 13px; }
+    button.primary { background: var(--blue); color: var(--blue-ink); border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    button.swap-btn { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+    button.row-swap { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    button.row-swap.caution { background: #451a03; color: #fcd34d; border: 1px solid #92400e; }
+    button.secondary { background: var(--sec-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
+    pre, textarea { width: 100%; background: var(--surface); color: var(--pre-text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; overflow-x: auto; }
+    .fee-pill { display: inline-block; margin-top: 8px; padding: 4px 9px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+    .plugin-host { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
     .muted { color: var(--muted); font-size: 13px; }
     svg { max-width: 100%; height: auto; }
   </style>
@@ -99,6 +131,7 @@ export function renderStudioHtml() {
       <div class="muted">Solana Launchpad Survival, Narrative Rotation &amp; Editorial Media Generator</div>
     </div>
     <div class="row">
+      <button id="themeToggleBtn" class="secondary" type="button">☀️ Light</button>
       <button id="walletBtn" class="secondary" type="button">Connect Phantom / Solflare</button>
       ${renderAttributionHtml()}
     </div>
@@ -127,7 +160,7 @@ export function renderStudioHtml() {
         <div style="overflow-x:auto;">
           <table>
             <thead>
-              <tr><th>Pool</th><th>Venue</th><th>Price</th><th>Reserve</th><th>24h Vol</th><th>Float %</th><th>Survival</th></tr>
+              <tr><th>Pool</th><th>Venue</th><th>Price</th><th>Reserve</th><th>24h Vol</th><th>Float %</th><th>Survival</th><th>Action</th></tr>
             </thead>
             <tbody id="poolsBody"></tbody>
           </table>
@@ -175,8 +208,11 @@ export function renderStudioHtml() {
           <div id="briefChart"></div>
           <div class="row" style="margin-top:10px;">
             <a id="embedLink" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-size:13px;">Open Standalone Embeddable Chart</a>
+            <button id="quickSwapBtn" class="swap-btn" type="button">Quick Swap</button>
             <button id="attestMemoBtn" class="secondary" type="button">Preview Solana Memo Attestation</button>
           </div>
+          <div id="pulseRefBadge" class="fee-pill">Checking on-chain fee readiness...</div>
+          <div id="pulsePluginHost" class="plugin-host" style="display:none;"></div>
           <pre id="memoOut" style="display:none;margin-top:10px;"></pre>
           <div style="margin-top:10px;">${renderAttributionHtml()}</div>
         </div>
@@ -195,6 +231,7 @@ export function renderStudioHtml() {
   </main>
 
   <script>
+    const SOL_MINT = "So11111111111111111111111111111111111111112";
     const fmtUsd = (v) => {
       const n = Number(v || 0);
       if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
@@ -202,6 +239,67 @@ export function renderStudioHtml() {
       if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
       return "$" + (n >= 1 ? n.toFixed(2) : n.toPrecision(4));
     };
+
+    (function initTheme() {
+      const btn = document.getElementById("themeToggleBtn");
+      const apply = (t) => {
+        const next = t === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        btn.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+      };
+      let saved = "dark";
+      try { saved = localStorage.getItem("gp_theme") || "dark"; } catch {}
+      apply(saved);
+      btn.addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        apply(next);
+        try { localStorage.setItem("gp_theme", next); } catch {}
+      });
+    })();
+
+    let referralCfg = null;
+    async function loadReferralConfig() {
+      const badge = document.getElementById("pulseRefBadge");
+      try {
+        const res = await fetch("/api/referral-config");
+        referralCfg = await res.json();
+        const p = referralCfg.plugin || {};
+        if (p.ready) {
+          badge.textContent = "Quick-Swap fee live: " + p.configuredBps + " bps (" + p.netIntegratorBps + " bps net after 20% Jupiter split).";
+        } else {
+          badge.textContent = "0 bps active today (Quick-Swap works immediately; fee auto-activates after referral PDA init).";
+        }
+      } catch {
+        badge.textContent = "0 bps active (fee readiness check unavailable).";
+      }
+    }
+
+    function openQuickSwap(outputMint) {
+      const mint = (outputMint || document.getElementById("mintInput").value || "").trim();
+      const host = document.getElementById("pulsePluginHost");
+      host.style.display = "block";
+      host.style.height = "480px";
+      if (!window.Jupiter || typeof window.Jupiter.init !== "function") {
+        host.innerHTML = '<div style="padding:14px;font-size:13px;">Jupiter Plugin is loading. Retry shortly or <a style="color:#4ade80" target="_blank" rel="noopener noreferrer" href="https://jup.ag/swap/SOL-' + encodeURIComponent(mint) + '">open on jup.ag</a>.</div>';
+        return;
+      }
+      const formProps = {
+        initialInputMint: SOL_MINT,
+        initialOutputMint: mint,
+      };
+      if (referralCfg && referralCfg.plugin && referralCfg.plugin.ready && referralCfg.plugin.referralAccount) {
+        formProps.referralAccount = referralCfg.plugin.referralAccount;
+        formProps.referralFee = referralCfg.plugin.configuredBps;
+      }
+      window.Jupiter.init({
+        displayMode: "integrated",
+        integratedTargetId: "pulsePluginHost",
+        containerStyles: { height: "480px" },
+        defaultExplorer: "Solscan",
+        formProps,
+      });
+      host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -213,7 +311,7 @@ export function renderStudioHtml() {
     });
 
     document.getElementById("walletBtn").addEventListener("click", async () => {
-      const provider = window.solana || window.solflare;
+      const provider = (window.phantom && window.phantom.solana) || window.solana || window.solflare;
       if (!provider || !provider.connect) {
         alert("No Solana browser wallet detected (install Phantom or Solflare to sign Memo attestations).");
         return;
@@ -237,10 +335,12 @@ export function renderStudioHtml() {
       tbody.innerHTML = (data.pools || []).slice(0, 15).map((p) => {
         const sc = p.survival.survivalScore;
         const cls = sc >= 65 ? "badge-ok" : sc >= 40 ? "badge-mid" : "badge-bad";
+        const btnCls = sc < 40 ? "row-swap caution" : "row-swap";
+        const btnLabel = sc < 40 ? "Caution Swap" : "Swap";
         return '<tr><td><a href="#" class="inspect-mint" data-mint="' + p.baseMint + '" style="color:#38bdf8;">' +
           p.name + '</a></td><td>' + p.survival.venue + '</td><td>' + fmtUsd(p.priceUsd) + '</td><td>' +
           fmtUsd(p.reserveUsd) + '</td><td>' + fmtUsd(p.volume24hUsd) + '</td><td>' + p.survival.liquidityToFdvPct +
-          '%</td><td><span class="badge ' + cls + '">' + sc + '/100</span></td></tr>';
+          '%</td><td><span class="badge ' + cls + '">' + sc + '/100</span></td><td><button type="button" class="' + btnCls + '" data-mint="' + p.baseMint + '" data-score="' + sc + '">' + btnLabel + '</button></td></tr>';
       }).join("");
 
       document.querySelectorAll(".inspect-mint").forEach((a) => {
@@ -250,6 +350,22 @@ export function renderStudioHtml() {
           document.getElementById("mintInput").value = a.dataset.mint;
           document.querySelector('[data-tab="brief"]').click();
           loadBrief();
+        });
+      });
+
+      document.querySelectorAll(".row-swap").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const mint = btn.dataset.mint;
+          const sc = Number(btn.dataset.score || 0);
+          if (!mint) return;
+          if (sc < 40) {
+            const ok = confirm("Low liquidity survival score (" + sc + "/100). Continue to Quick Swap review?");
+            if (!ok) return;
+          }
+          document.getElementById("mintInput").value = mint;
+          document.querySelector('[data-tab="brief"]').click();
+          await loadBrief();
+          openQuickSwap(mint);
         });
       });
     }
@@ -287,6 +403,7 @@ export function renderStudioHtml() {
 
     document.getElementById("refreshPulseBtn").addEventListener("click", loadPulse);
     document.getElementById("genBriefBtn").addEventListener("click", loadBrief);
+    document.getElementById("quickSwapBtn").addEventListener("click", () => openQuickSwap());
     document.querySelectorAll(".quick-mint").forEach((b) => {
       b.addEventListener("click", () => {
         document.getElementById("mintInput").value = b.dataset.mint;
@@ -300,8 +417,22 @@ export function renderStudioHtml() {
       box.textContent = JSON.stringify(lastBriefData.solanaMemo, null, 2);
     });
 
-    loadPulse().catch(console.error);
-    loadNarratives().catch(console.error);
+    (async function boot() {
+      await loadReferralConfig();
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      const mintParam = (params.get("mint") || "").trim();
+      if (mintParam) document.getElementById("mintInput").value = mintParam;
+      if (tabParam === "brief" || mintParam) {
+        document.querySelector('[data-tab="brief"]').click();
+        await loadBrief();
+        if (params.get("swap") === "1") {
+          setTimeout(() => openQuickSwap(mintParam), 300);
+        }
+      }
+      loadPulse().catch(console.error);
+      loadNarratives().catch(console.error);
+    })();
   </script>
 </body>
 </html>`;

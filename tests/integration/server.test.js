@@ -76,6 +76,14 @@ function makeMockDeps() {
         freezeAuthorityRevoked: true,
       }),
     },
+    referralChecker: {
+      getStatus: async () => ({
+        checkedAt: "2026-12-23T17:00:00Z",
+        wallet: "86eGFadh1MvmiGLSnGCHarEE7MxANL3ezcEHJgGPE5HW",
+        router: { configuredBps: 15, activeMints: {}, missingMints: [], ready: false, accounts: {} },
+        plugin: { configuredBps: 50, netIntegratorBps: 40, ready: false, referralActive: false, referralAccount: null },
+      }),
+    },
   };
 }
 
@@ -85,8 +93,16 @@ test("Studio HTTP routes return analytics, attribution, embed chart, and leak ze
   const home = await invokeHandler(handler, "/");
   assert.equal(home.statusCode, 200);
   assert.ok(home.body.includes("https://www.coingecko.com/en/api"));
+  assert.ok(home.body.includes("https://plugin.jup.ag/plugin-v1.js"));
+  assert.ok(home.body.includes('data-theme="dark"'));
+  assert.ok(home.body.includes("themeToggleBtn"));
+  assert.equal(home.body.includes("prefers-color-scheme"), false);
   assert.ok(!home.body.includes("x-cg-pro-api-key"));
   assert.ok(!home.body.includes("COINGECKO_PRO_API_KEY"));
+
+  const refCfg = await invokeHandler(handler, "/api/referral-config");
+  assert.equal(refCfg.statusCode, 200);
+  assert.equal(JSON.parse(refCfg.body).plugin.ready, false);
 
   const pulse = await invokeHandler(handler, "/api/pulse");
   assert.equal(pulse.statusCode, 200);
@@ -108,6 +124,8 @@ test("Studio HTTP routes return analytics, attribution, embed chart, and leak ze
   const embed = await invokeHandler(handler, `/embed/chart?mint=${JUP_MINT}`);
   assert.equal(embed.statusCode, 200);
   assert.ok(embed.body.includes("<svg") && embed.body.includes("CoinGecko API"));
+  assert.ok(embed.body.includes("Trade on GeckoPulse"));
+  assert.ok(embed.body.includes("swap=1"));
 
   const badMint = await invokeHandler(handler, "/api/token-brief?mint=not-a-mint");
   assert.equal(badMint.statusCode, 400);
