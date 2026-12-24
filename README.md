@@ -59,3 +59,13 @@ npm start
 - `GET /api/token-brief?mint=<MINT>` — Combined CoinGecko + Solana RPC brief, X thread, SVG chart & Memo payload
 - `GET /embed/chart?mint=<MINT>` — Standalone embeddable HTML/SVG chart for blogs & newsletters
 - `GET /api/actions/brief?mint=<MINT>` — Solana Actions metadata endpoint
+
+## Optional: Multi-Chain Portfolio Tracking
+
+*Disclosure: The CoinStats link below is an affiliate link. Upgrading to a paid CoinStats plan through it may earn XYZyrAI a commission at no extra cost to you. This app works identically without it.*
+
+For tracking holdings across Solana, EVM chains, and centralized exchanges, only ever use **watch-only public wallet addresses or read-only exchange API keys** — never import seed phrases or private keys into any tracker.
+
+- **CoinStats** (multi-chain + read-only CEX API tracking, free tier available): [Open CoinStats](https://coinstats.app/r/partner/?utm_source=CoinStatsAffiliate&utm_medium=aff&utm_campaign=inf&utm_id=CoinStatsAffiliate&fpr=xyzyrai-35ccf9) *(affiliate link)*
+- **Free Solana-only alternative:** [Jupiter Portfolio](https://jup.ag/portfolio)
+- **Free unlimited watch-only SOL + EVM alternative:** [Zerion](https://app.zerion.io/)
